@@ -1,7 +1,6 @@
 import type { Response } from "express";
 import { z } from "zod";
 import { prisma } from "../lib/prisma";
-import { env } from "../config/env";
 import { toPublicUser } from "../utils/user";
 import { notifyUser } from "../utils/wallet";
 import { logActivity } from "../utils/activity";
@@ -98,11 +97,17 @@ export async function initiateActivationPayment(req: AuthRequest, res: Response)
     return;
   }
 
+  const paystackSecretKey = process.env.PAYSTACK_SECRET_KEY;
+  if (!paystackSecretKey) {
+    res.status(503).json({ success: false, error: "Activation payments are unavailable" });
+    return;
+  }
+
   // Initialize Paystack payment
   const response = await fetch("https://api.paystack.co/transaction/initialize", {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${env.PAYSTACK_SECRET_KEY}`,
+      Authorization: `Bearer ${paystackSecretKey}`,
       "Content-Type": "application/json",
     },
     body: JSON.stringify({

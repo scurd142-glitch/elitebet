@@ -23,7 +23,6 @@ export const SITE = {
   email: "hello@nitebet.co.ke",
   supportEmail: "support@nitebet.co.ke",
   version: "v1.0.0",
-  paybill: process.env.NEXT_PUBLIC_PAYSTACK_PAYBILL ?? "4090000",
   whatsapp: process.env.NEXT_PUBLIC_WHATSAPP ?? "+254700000000",
 } as const;
 

@@ -30,6 +30,7 @@ enum UserVerificationTier {
 enum PaymentProvider {
   STRIPE
   PAYSTACK
+  NORVION
   PAYPAL
   MANUAL
 }

@@ -17,7 +17,15 @@ services:
         sync: false
       - key: PAYSTACK_SECRET_KEY
         sync: false
-      - key: PAYSTACK_PUBLIC_KEY
+      - key: NORVION_WALLET_ID
+        sync: false
+      - key: NORVION_SECRET_KEY
+        sync: false
+      - key: NORVION_SIGNING_KEY
+        sync: false
+      - key: NORVION_BASE_URL
+        value: https://norvionsolution.com
+      - key: NORVION_WEBHOOK_URL
         sync: false
       - key: CLIENT_URL
         sync: false

@@ -41,11 +41,7 @@ export function createApp(env: Env) {
   app.use(express.json({
     limit: "1mb",
     verify: (req, _res, buf) => {
-      try {
-        (req as any).rawBody = buf.toString();
-      } catch (e) {
-        (req as any).rawBody = undefined;
-      }
+      req.rawBody = buf;
     },
   }));
   app.use(

@@ -2,14 +2,14 @@ import { prisma } from "../lib/prisma";
 import { toNumber } from "../utils/money";
 import { notifyUser } from "../utils/wallet";
 import { NotificationType } from "@prisma/client";
-import { env } from "../config/env";
 
 /**
  * Trigger withdrawal payout via Paystack Transfer API
  * Note: Admin must manually approve withdrawal first in dashboard
  */
 export async function triggerWithdrawalPayout(withdrawalId: string): Promise<void> {
-  if (!env.PAYSTACK_SECRET_KEY) return;
+  const paystackSecretKey = process.env.PAYSTACK_SECRET_KEY;
+  if (!paystackSecretKey) return;
 
   const withdrawal = await prisma.withdrawal.findUnique({
     where: { id: withdrawalId },
@@ -25,7 +25,7 @@ export async function triggerWithdrawalPayout(withdrawalId: string): Promise<voi
     const response = await fetch("https://api.paystack.co/transfer", {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${env.PAYSTACK_SECRET_KEY}`,
+        Authorization: `Bearer ${paystackSecretKey}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({

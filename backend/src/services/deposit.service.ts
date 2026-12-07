@@ -5,17 +5,14 @@ import { NotificationType } from "@prisma/client";
 import { notifyUser } from "../utils/wallet";
 
 export async function creditDeposit(payment: Payment) {
-  if (payment.status === "COMPLETED") {
-    return { alreadyProcessed: true };
-  }
-
   const amount = toNumber(payment.amount);
 
-  await prisma.$transaction(async (tx) => {
-    await tx.payment.update({
-      where: { id: payment.id },
+  const credited = await prisma.$transaction(async (tx) => {
+    const claim = await tx.payment.updateMany({
+      where: { id: payment.id, status: "PENDING" },
       data: { status: "COMPLETED", completedAt: new Date() },
     });
+    if (claim.count !== 1) return false;
 
     const wallet = await tx.wallet.upsert({
       where: { userId: payment.userId },
@@ -34,10 +31,13 @@ export async function creditDeposit(payment: Payment) {
         balanceAfter: updated.balance,
         paymentId: payment.id,
         actorUserId: payment.userId,
-        description: "Deposit via M-Pesa Paystack",
+        description: "Deposit via M-Pesa Norvion",
       },
     });
+    return true;
   });
+
+  if (!credited) return { alreadyProcessed: true };
 
   await notifyUser(
     payment.userId,

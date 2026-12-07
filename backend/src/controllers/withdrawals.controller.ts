@@ -10,7 +10,6 @@ import type { AuthRequest } from "../middleware/auth.middleware";
 import { paramId } from "../utils/params";
 import { triggerWithdrawalPayout } from "../services/withdrawal-payout.service";
 import { retryWithdrawalPayout } from "../services/withdrawal-payout.service";
-import { env } from "../config/env";
 
 export async function listMyWithdrawals(req: AuthRequest, res: Response) {
   const userId = req.user!.sub;
@@ -144,7 +143,7 @@ export async function processWithdrawal(req: AuthRequest, res: Response) {
     },
   });
 
-  if (status === "APPROVED" && env.PAYSTACK_SECRET_KEY) {
+  if (status === "APPROVED" && process.env.PAYSTACK_SECRET_KEY) {
     await triggerWithdrawalPayout(id);
     res.json({
       success: true,
@@ -181,7 +180,7 @@ export async function retryPayout(req: AuthRequest, res: Response) {
     return;
   }
 
-  if (!env.PAYSTACK_SECRET_KEY) {
+  if (!process.env.PAYSTACK_SECRET_KEY) {
     res.status(503).json({ success: false, message: "Paystack is not configured" });
     return;
   }

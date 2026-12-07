@@ -18,6 +18,7 @@ type ApiResult<T> = {
   success: boolean;
   message?: string;
   data?: T;
+  error?: { message?: string };
   errors?: { field: string; message: string }[];
 };
 
@@ -50,7 +51,7 @@ async function request<T>(
     if (!res.ok) {
       return {
         success: false,
-        message: body.message ?? "Request failed",
+        message: body.message ?? body.error?.message ?? "Request failed",
         errors: body.errors,
       };
     }
@@ -153,15 +154,20 @@ export const api = {
 
   getWallet: () => request<WalletData>("/api/wallet"),
 
-  initiateDeposit: (payload: { amount: number }) =>
-    request<{ authorization_url: string; reference: string; paymentId: string }>(
+  initiateDeposit: (payload: { amount: number; phone: string }) =>
+    request<{
+      paymentId: string;
+      reference: string;
+      status: "pending";
+      message: string;
+    }>(
       "/api/payments/initialize",
-      { method: "POST", body: JSON.stringify({ ...payload, type: "DEPOSIT" }) }
+      { method: "POST", body: JSON.stringify(payload) }
     ),
 
-  verifyDeposit: (reference: string) =>
-    request<{ reference: string; amount: number; type: string; balance: number }>(
-      `/api/payments/verify/${encodeURIComponent(reference)}`
+  getDepositStatus: (paymentId: string) =>
+    request<{ status: "pending" | "completed" | "failed"; amount: number; balance: number }>(
+      `/api/payments/status/${encodeURIComponent(paymentId)}`
     ),
 
   transferBalance: (payload: { amount: number; direction: "main_to_casino" | "casino_to_main" }) =>
