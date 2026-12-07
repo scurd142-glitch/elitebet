@@ -1,219 +1,223 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Gift, ArrowRight, Plane, Star, Trophy, Dice1 } from "lucide-react";
+import { ArrowRight, CircleHelp, Clock3, Sparkles } from "lucide-react";
+import { Icon } from "@/components/ui/icon";
+import { getOdds, type Match } from "@/lib/odds-api";
+
+const categories = [
+  { name: "Crash", image: "/images/games/aviator.svg", href: "/games/aviator" },
+  { name: "Virtuals", image: "/images/wins/virtual.svg", href: "/sports" },
+  { name: "Slots", image: "/images/wins/hotpepper.svg", href: "/casino" },
+  { name: "Live Casino", image: "/images/wins/blackjack.svg", href: "/casino" },
+];
+
+const markets = ["Top Picks", "Today", "Leagues"];
+
+function kickoffLabel(value: string) {
+  return new Date(value).toLocaleString("en-KE", {
+    weekday: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+function getOutcomePrice(match: Match, outcomeName: string) {
+  const outcomes = match.bookmakers[0]?.markets.find((market) => market.key === "h2h")?.outcomes;
+  return outcomes?.find((outcome) => outcome.name === outcomeName)?.price;
+}
+
+function MatchSkeleton() {
+  return (
+    <div className="card-surface space-y-4 p-4" aria-hidden="true">
+      <div className="skeleton h-3 w-2/5 rounded" />
+      <div className="skeleton h-4 w-4/5 rounded" />
+      <div className="skeleton h-11 w-full rounded-control" />
+    </div>
+  );
+}
 
 export default function HomePage() {
   const [activeCategory, setActiveCategory] = useState("Crash");
-  const [winTicker, setWinTicker] = useState<string>("");
-  const [balance] = useState(0.00);
+  const [activeMarket, setActiveMarket] = useState("Top Picks");
+  const [matches, setMatches] = useState<Match[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [selectedOutcomes, setSelectedOutcomes] = useState<Record<string, string>>({});
 
-  const categories = [
-    { name: "Crash", count: 65 },
-    { name: "Virtuals", count: 38 },
-    { name: "Slots", count: 582 },
-    { name: "Live Casino", count: 26 },
-  ];
-
-  const games = [
-    { id: 1, name: "Aviator", image: "/images/games/aviator.svg", isNew: false, bgColor: "#c0392b", href: "/games/aviator" },
-    { id: 2, name: "Avionix", image: "/images/games/avionix.svg", isNew: false, bgColor: "#1a472a", href: "/games/aviator" },
-    { id: 3, name: "Bazooka", image: "/images/games/bazooka.svg", isNew: true, bgColor: "#922b21", href: "/games/aviator" },
-    { id: 4, name: "JetX", image: "/images/games/jetx.svg", isNew: false, bgColor: "#1a1a2e", href: "/games/aviator" },
-    { id: 5, name: "Aviatrix", image: "/images/games/aviatrix.svg", isNew: false, bgColor: "#2c1654", href: "/games/aviator" },
-  ];
-
-  const deals = [
-    { icon: "⚽", title: "25% Cashback", subtitle: "Sportsbook" },
-    { icon: "💥", title: "10% Cashback", subtitle: "Crash games" },
-    { icon: "💰", title: "Tax Free", subtitle: "All deposits" },
-  ];
-
-  const winImages = [
-    "/images/wins/blackjack.svg",
-    "/images/wins/hotpepper.svg",
-    "/images/wins/drago.svg",
-    "/images/wins/virtual.svg",
-  ];
-
-  const bigWins = Array.from({ length: 8 }, (_, i) => ({
-    phone: `07X${Math.random().toString(36).substring(2, 5).toUpperCase()}XXX`,
-    amount: Math.floor(Math.random() * 50000) + 5000,
-    game: games[Math.floor(Math.random() * games.length)].name,
-    image: winImages[i % winImages.length],
-  }));
-
-  const quickAccess = [
-    { name: "Aviator", icon: Plane, color: "bg-[#ff2d55]", href: "/games/aviator" },
-    { name: "Featured", icon: Star, color: "bg-[#a855f7]", href: "/games/aviator" },
-    { name: "vFootball", icon: Trophy, color: "bg-[#00C853]", href: "/sports" },
-    { name: "Ligi Kuu", icon: Trophy, color: "bg-[#f5a623]", href: "/sports" },
-    { name: "Soccer", icon: Trophy, color: "bg-[#00C853]", href: "/sports", badge: "50+" },
-  ];
-
-  // Simulated win ticker
   useEffect(() => {
-    const updateTicker = () => {
-      const randomGame = games[Math.floor(Math.random() * games.length)].name;
-      const randomAmount = Math.floor(Math.random() * 20000) + 1000;
-      const randomPhone = `07X${Math.random().toString(36).substring(2, 5).toUpperCase()}XXX`;
-      setWinTicker(`💰 Just now! ${randomPhone} got KES ${randomAmount.toLocaleString()} on ${randomGame}`);
+    let active = true;
+    getOdds("soccer_epl")
+      .then((data) => {
+        if (active) setMatches(data);
+      })
+      .catch((error: unknown) => {
+        console.error("Failed to load home odds:", error);
+        if (active) setLoadError(true);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
     };
-    updateTicker();
-    const interval = setInterval(updateTicker, 4000);
-    return () => clearInterval(interval);
   }, []);
 
   return (
-    <div className="pb-24 pt-2">
-      {/* CATEGORY TABS */}
-      <section className="h-[44px] border-b border-[#1e2530]">
-        <div className="flex gap-2 overflow-x-auto px-4 py-3 scrollbar-hide">
-          {categories.map((cat) => (
-            <button
-              key={cat.name}
-              onClick={() => setActiveCategory(cat.name)}
-              className={`h-8 whitespace-nowrap rounded-full px-[14px] text-[13px] font-semibold transition-colors ${
-                activeCategory === cat.name
-                  ? "bg-[#ffffff] text-[#000000]"
-                  : "bg-[#1e2530] text-[#9aa0a6]"
+    <div className="space-y-5 px-4 pb-6 pt-4">
+      <section aria-label="Game categories">
+        <div className="scrollbar-hide flex snap-x snap-mandatory gap-3 overflow-x-auto">
+          {categories.map((category) => (
+            <Link
+              key={category.name}
+              href={category.href}
+              onClick={() => setActiveCategory(category.name)}
+              className={`flex w-[132px] shrink-0 snap-start items-center gap-2 rounded-card border p-2 transition-colors ${
+                activeCategory === category.name
+                  ? "border-info bg-info/10"
+                  : "border-border bg-surface"
               }`}
             >
-              {cat.name} {cat.count}
-            </button>
-          ))}
-        </div>
-      </section>
-
-      {/* GAME ICONS ROW */}
-      <section className="h-[100px] px-3 py-2">
-        <div className="flex gap-2 overflow-x-auto overflow-y-hidden scrollbar-hide" style={{ scrollSnapType: "x mandatory", WebkitOverflowScrolling: "touch" }}>
-          {games.map((game) => (
-            <Link
-              key={game.name}
-              href={game.href}
-              className="flex-shrink-0 flex flex-col items-center"
-              style={{ scrollSnapAlign: "start" }}
-            >
-              <div className="relative overflow-hidden" style={{ width: "72px", height: "72px", borderRadius: "14px", backgroundColor: game.bgColor }}>
-                {game.isNew && (
-                  <span className="absolute top-[4px] right-[4px] bg-[#ff0000] px-[4px] py-[1px] text-[8px] font-bold text-[#ffffff] rounded-[4px] z-10">
-                    NEW
-                  </span>
-                )}
-                <img
-                  src={game.image}
-                  alt={game.name}
-                  style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                  onError={(e) => {
-                    (e.currentTarget as HTMLImageElement).style.display = 'none';
-                  }}
-                />
-              </div>
-              <span className="mt-1 text-[10px] text-[#ffffff] text-center">{game.name}</span>
+              <img
+                src={category.image}
+                alt=""
+                className="h-12 w-12 rounded-xl object-cover"
+              />
+              <span className="text-sm font-semibold text-text">{category.name}</span>
             </Link>
           ))}
-          {/* More button */}
-          <div className="flex-shrink-0 flex flex-col items-center">
-            <div className="flex items-center justify-center" style={{ width: "72px", height: "72px", borderRadius: "14px", backgroundColor: "#1e2530" }}>
-              <span className="text-2xl text-[#6b7280]">...</span>
-            </div>
-          </div>
         </div>
       </section>
 
-      {/* DEALS ROW */}
-      <section className="h-[56px] px-4">
-        <div className="flex items-center gap-2 overflow-x-auto scrollbar-hide">
-          <span className="text-[11px] font-semibold text-[#6b7280] mr-2">DEALS</span>
-          {deals.map((deal, i) => (
-            <div
-              key={i}
-              className="flex-shrink-0 h-[52px] w-[110px] rounded-xl bg-[#1e2530] p-[6px] px-[10px]"
-            >
-              <span className="text-[18px]">{deal.icon}</span>
-              <h3 className="mt-1 text-[11px] font-semibold text-[#ffffff] truncate">{deal.title}</h3>
-              <p className="text-[10px] text-[#6b7280]">{deal.subtitle}</p>
-            </div>
-          ))}
-          <Link href="/promotions" className="ml-auto text-[12px] font-bold text-[#00C853]">
-            VIEW →
+      <section aria-label="Sports filters" className="scrollbar-hide flex gap-2 overflow-x-auto">
+        {markets.map((market) => (
+          <button
+            key={market}
+            type="button"
+            onClick={() => setActiveMarket(market)}
+            aria-pressed={activeMarket === market}
+            className={`shrink-0 rounded-control px-4 py-2 text-sm font-semibold transition-colors ${
+              activeMarket === market
+                ? "bg-info text-white"
+                : "bg-surface-2 text-text-muted"
+            }`}
+          >
+            {market}
+          </button>
+        ))}
+      </section>
+
+      <section className="space-y-3" aria-labelledby="top-matches-title">
+        <div className="flex items-center justify-between">
+          <h1 id="top-matches-title" className="text-xl font-bold text-text">Top matches</h1>
+          <Link href="/sports" className="flex items-center gap-1 text-sm font-semibold text-info">
+            All matches <Icon icon={ArrowRight} size="sm" />
           </Link>
         </div>
-      </section>
 
-      {/* LIVE WIN TICKER */}
-      <section className="h-[44px] flex items-center bg-[#00C853] px-4">
-        <span className="mr-2">💰</span>
-        <span className="flex-1 text-[13px] font-semibold text-[#ffffff]">{winTicker}</span>
-        <span className="ml-2">👉</span>
-      </section>
+        {loading ? (
+          <div className="space-y-3">
+            <MatchSkeleton />
+            <MatchSkeleton />
+          </div>
+        ) : loadError || matches.length === 0 ? (
+          <div className="card-surface flex flex-col items-center gap-2 px-4 py-8 text-center">
+            <Icon icon={CircleHelp} size="xl" className="text-text-muted" />
+            <p className="text-sm text-text-muted">
+              {loadError ? "Match odds are temporarily unavailable." : "No upcoming matches right now."}
+            </p>
+            <Link href="/sports" className="text-sm font-semibold text-info">Browse sports</Link>
+          </div>
+        ) : (
+          matches.slice(0, 5).map((match) => {
+            const bookmaker = match.bookmakers[0];
+            const marketCount = Math.max(0, (bookmaker?.markets.length ?? 1) - 1);
+            const odds = [
+              { label: "1", name: match.home_team },
+              { label: "X", name: "Draw" },
+              { label: "2", name: match.away_team },
+            ];
 
-      {/* RECENT BIG WINS */}
-      <section className="px-4 py-4">
-        <div className="flex items-center gap-2 mb-3">
-          <div className="h-2 w-2 rounded-full bg-[#00C853]" />
-          <h2 className="text-[16px] font-bold text-[#ffffff]">Recent Big Wins</h2>
-        </div>
-        <div className="flex gap-[10px] overflow-x-auto pb-2 scrollbar-hide">
-          {bigWins.map((win, i) => (
-            <div
-              key={i}
-              className="flex-shrink-0 flex flex-col items-center rounded-xl bg-[#1e2530]"
-              style={{ width: "130px", height: "160px" }}
-            >
-              <div className="w-full h-[100px] flex flex-col items-center justify-center rounded-t-xl" style={{ backgroundColor: "#1e2530" }}>
-                <span className="text-[14px] font-extrabold text-[#ffffff] text-center">{win.game}</span>
-                <span className="text-[20px] mt-1">{win.game === "Blackjack" ? "♠♥♦♣" : win.game === "Hot Pepper" ? "🌶️🌶️🌶️" : win.game === "Drago" ? "🐉🐉🐉" : "⚽⚽⚽"}</span>
-              </div>
-              <p className="mt-2 text-[11px] text-[#9aa0a6]">{win.phone}</p>
-              <p className="text-[13px] font-bold text-[#00C853]">KES {win.amount.toLocaleString()}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* QUICK ACCESS ICONS ROW */}
-      <section className="h-[90px] px-4 py-2">
-        <div className="flex gap-3 overflow-x-auto scrollbar-hide">
-          {quickAccess.map((item, i) => (
-            <Link
-              key={i}
-              href={item.href || "#"}
-              className="flex-shrink-0 flex flex-col items-center"
-            >
-              <div className="relative h-[56px] w-[56px] rounded-full bg-[#1e2530] flex items-center justify-center">
-                <item.icon className="h-7 w-7 text-[#ffffff]" />
-                {item.badge && (
-                  <span className="absolute -top-1 -right-1 bg-[#f5a623] px-1.5 py-0.5 text-[8px] font-bold text-[#ffffff] rounded-full">
-                    {item.badge}
+            return (
+              <article key={match.id} className="card-surface space-y-3 p-4">
+                <div className="flex items-center justify-between gap-2 text-xs text-text-muted">
+                  <span className="truncate">{match.sport_title}</span>
+                  <span className="flex shrink-0 items-center gap-1">
+                    <Icon icon={Clock3} size="xs" />
+                    {kickoffLabel(match.commence_time)}
                   </span>
-                )}
-              </div>
-              <span className="mt-1 text-[11px] text-[#ffffff] text-center">{item.name}</span>
-            </Link>
-          ))}
-        </div>
+                </div>
+
+                <div className="space-y-2">
+                  {[match.home_team, match.away_team].map((team) => (
+                    <div key={team} className="flex items-center gap-2 text-sm font-semibold text-text">
+                      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-surface-2 text-[11px] text-text-muted">
+                        {team.charAt(0)}
+                      </span>
+                      <span className="truncate">{team}</span>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="grid grid-cols-3 gap-2">
+                  {odds.map(({ label, name }) => {
+                    const price = getOutcomePrice(match, name);
+                    const selected = selectedOutcomes[match.id] === label;
+                    return (
+                      <button
+                        key={label}
+                        type="button"
+                        disabled={price === undefined}
+                        aria-label={`${label} odds ${price?.toFixed(2) ?? "unavailable"}`}
+                        aria-pressed={selected}
+                        onClick={() =>
+                          setSelectedOutcomes((current) => ({ ...current, [match.id]: label }))
+                        }
+                        className={`flex min-h-11 flex-col items-center justify-center rounded-control transition-colors ${
+                          selected
+                            ? "bg-primary text-app"
+                            : "bg-surface-2 text-text hover:border hover:border-primary"
+                        } disabled:cursor-not-allowed disabled:opacity-50`}
+                      >
+                        <span className={`text-xs ${selected ? "text-app/75" : "text-text-muted"}`}>{label}</span>
+                        <span className="text-sm font-semibold tabular-nums text-accent">
+                          {price?.toFixed(2) ?? "—"}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <Link
+                  href="/sports"
+                  className="block text-right text-xs font-semibold text-info"
+                >
+                  {marketCount > 0 ? `+${marketCount} markets` : "More markets"}
+                </Link>
+              </article>
+            );
+          })
+        )}
       </section>
 
-      {/* SPECIAL OFFER BANNER */}
-      <section className="mx-4 my-4 rounded-2xl bg-[#1e2530] p-4 relative">
-        <span className="text-[10px] font-bold text-[#00C853] tracking-widest uppercase">
-          SPECIAL OFFER
-        </span>
-        <h3 className="mt-1 text-[20px] font-extrabold text-[#ffffff] max-w-[60%]">
-          Get 100% Boost Bonus
-        </h3>
-        <div className="absolute right-4 top-1/2 -translate-y-1/2">
-          <Gift className="h-16 w-16 text-[#00C853]" />
+      <section className="card-surface border-l-4 border-l-primary p-4">
+        <div className="flex items-start gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+            <Icon icon={Sparkles} />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-semibold uppercase tracking-wide text-primary">Explore more</p>
+            <h2 className="mt-1 text-base font-bold text-text">Find your next game</h2>
+            <p className="mt-1 text-sm text-text-muted">
+              Browse sports, casino games, and this week&apos;s highlights.
+            </p>
+            <Link href="/promotions" className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-info">
+              View highlights <Icon icon={ArrowRight} size="sm" />
+            </Link>
+          </div>
         </div>
-        <Link
-          href="/promotions"
-          className="inline-flex items-center gap-2 mt-3 h-10 rounded-full bg-[#00C853] px-5 text-[14px] font-bold text-[#ffffff]"
-        >
-          Claim Now <ArrowRight className="h-4 w-4" />
-        </Link>
       </section>
     </div>
   );
