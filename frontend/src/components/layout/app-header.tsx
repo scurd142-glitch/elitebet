@@ -1,83 +1,50 @@
 "use client";
 
 import Link from "next/link";
-import { Bell, Search, User, Gift, Sun } from "lucide-react";
+import { Bell, Search } from "lucide-react";
 import { useAuth } from "@/components/providers/auth-provider";
 import { useDeposit } from "@/components/providers/deposit-provider";
-
-function getInitials(name?: string) {
-  if (!name) return "U";
-  return name
-    .split(" ")
-    .map((n) => n[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
-}
+import { Icon } from "@/components/ui/icon";
 
 export function AppHeader() {
   const { user, balance } = useAuth();
   const { openDeposit } = useDeposit();
-  const unreadCount = 0;
-  const giftCount = 3;
 
   return (
     <header
-      className="fixed left-0 right-0 top-0 z-[100] flex h-[56px] items-center gap-2 overflow-hidden bg-[#0d1117] px-3"
-      style={{ zIndex: 100 }}
+      className="fixed inset-x-0 top-[var(--banner-height)] z-[100] flex h-[var(--header-height)] items-center gap-2 border-b border-border bg-surface px-3"
     >
-      {/* N Logo */}
-      <Link href="/" className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg bg-[#00C853]">
-        <span className="text-lg font-bold text-[#ffffff]">N</span>
-      </Link>
-
-      {/* Balance */}
-      <div className="flex-shrink-0 overflow-hidden text-ellipsis whitespace-nowrap text-[12px] font-semibold leading-[1.2] text-[#ffffff]" style={{ minWidth: "fit-content" }}>
-        KES {balance.toFixed(2)}
-      </div>
-
-      {/* Gift icon with badge */}
-      <div className="relative flex h-[22px] w-[22px] flex-shrink-0 items-center justify-center">
-        <Gift className="h-[22px] w-[22px] text-[#ffffff]" />
-        <div className="absolute -top-1 -right-1 flex h-3 w-3 items-center justify-center rounded-full bg-[#00C853]">
-          <span className="text-[8px] font-bold text-[#ffffff]">{giftCount}</span>
-        </div>
-      </div>
-
-      {/* Deposit button */}
-      <button
-        type="button"
-        onClick={() => (user ? openDeposit() : window.location.assign("/login"))}
-        className="flex h-[34px] flex-shrink-0 rounded-lg bg-[#00C853] px-3 text-[13px] font-bold text-[#ffffff]"
-      >
-        Deposit
-      </button>
-
-      {/* Icons */}
       <Link
-        href="/search"
-        className="flex h-[22px] w-[22px] flex-shrink-0 items-center justify-center text-[#ffffff]"
-        aria-label="Search"
+        href="/"
+        aria-label="NiteBet home"
+        className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl bg-primary text-lg font-bold text-app"
       >
-        <Search className="h-[22px] w-[22px]" />
+        N
       </Link>
-      <button className="flex h-[22px] w-[22px] flex-shrink-0 items-center justify-center text-[#ffffff]" aria-label="Theme">
-        <Sun className="h-[22px] w-[22px]" />
-      </button>
+
+      <div className="ml-auto flex min-w-0 items-center gap-1 rounded-xl border border-border bg-surface-2 py-1 pl-2 pr-1">
+        <span className="truncate text-xs font-semibold tabular-nums text-text">
+          KES {balance.toFixed(2)}
+        </span>
+        <button
+          type="button"
+          onClick={() => (user ? openDeposit() : window.location.assign("/login"))}
+          aria-label="Deposit funds"
+          className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-primary text-app"
+        >
+          <span aria-hidden="true" className="text-xl leading-none">+</span>
+        </button>
+      </div>
       <Link
         href="/notifications"
-        className="relative flex h-[22px] w-[22px] flex-shrink-0 items-center justify-center text-[#ffffff]"
+        className="relative flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl bg-surface-2 text-text"
         aria-label="Notifications"
       >
-        <Bell className="h-[22px] w-[22px]" />
-        <div className="absolute -top-1 -right-1 h-2 w-2 rounded-full bg-[#00C853]" />
+        <Icon icon={Bell} />
+        <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-info" />
       </Link>
-      <Link
-        href={user ? "/account" : "/login"}
-        className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-[#00C853] text-xs font-bold text-[#ffffff]"
-        aria-label="Account"
-      >
-        {user ? getInitials(user.fullName) : <User className="h-4 w-4" />}
+      <Link href="/search" aria-label="Search" className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl bg-surface-2 text-text">
+        <Icon icon={Search} />
       </Link>
     </header>
   );
