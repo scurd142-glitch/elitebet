@@ -71,7 +71,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#00C853",
+  themeColor: "#0B1220",
   colorScheme: "dark",
 };
 
@@ -100,7 +100,7 @@ export default function RootLayout({
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         <meta name="mobile-web-app-capable" content="yes" />
       </head>
-      <body className="min-h-full flex flex-col bg-[#0a0e1a] text-[#ffffff]">
+      <body className="min-h-full flex flex-col bg-background text-foreground">
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
         <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false} disableTransitionOnChange>
           <AuthProvider>
@@ -117,9 +117,9 @@ export default function RootLayout({
           position="top-center"
           toastOptions={{
             style: {
-              background: "#1a1a1a",
-              color: "#ffffff",
-              border: "1px solid #333333",
+              background: "var(--app-surface)",
+              color: "var(--app-text)",
+              border: "1px solid var(--app-border)",
             },
           }}
         />
